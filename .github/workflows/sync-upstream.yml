@@ -1,0 +1,30 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "23 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Merge upstream and refresh vane.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/qist/tvbox.git
+          git fetch upstream master
+          git merge upstream/master --no-edit
+          cp jsm.json vane.json
+          git add vane.json
+          git diff --cached --quiet || git commit -m "Refresh vane.json from jsm.json"
+          git push origin master
